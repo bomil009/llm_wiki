@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"/Users/hyeonjin/LLM Wiki/.claude/hooks/post_write_lint_issue.sh\"",
+            "timeout": 30,
+            "statusMessage": "wiki/issues 페이지 검증 중..."
+          }
+        ]
+      }
+    ]
+  }
+}

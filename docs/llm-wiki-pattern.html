@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Wiki — Andrej Karpathy의 패턴 요약</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --border: #2a2f3a;
+    --text: #e6e8eb;
+    --muted: #9aa3b2;
+    --accent: #7dd3fc;
+    --accent-2: #a78bfa;
+    --accent-3: #34d399;
+    --accent-4: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+    background: radial-gradient(1200px 600px at 20% -10%, #1b2030 0%, var(--bg) 60%);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 40px 20px 80px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 48px; }
+  header .kicker {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid rgba(125,211,252,0.35);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  header h1 {
+    font-size: 34px;
+    margin: 0 0 10px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header p.sub {
+    color: var(--muted);
+    font-size: 15px;
+    margin: 0;
+  }
+  header p.sub a { color: var(--accent); text-decoration: none; }
+
+  .quote {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 32px 0;
+    font-size: 16px;
+    color: #d6dbe4;
+  }
+
+  section { margin-bottom: 44px; }
+  h2 {
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  h2 .badge {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+
+  /* Architecture layers */
+  .layers {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .layer {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .layer::before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 4px;
+  }
+  .layer.raw::before { background: var(--accent-4); }
+  .layer.wiki::before { background: var(--accent-3); }
+  .layer.schema::before { background: var(--accent-2); }
+  .layer h3 { margin: 0 0 6px; font-size: 16px; }
+  .layer p { margin: 0; color: var(--muted); font-size: 14px; }
+  .layer .tag {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 8px;
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .arrow { text-align: center; color: var(--muted); font-size: 13px; margin: 2px 0; }
+
+  /* Operations cards */
+  .ops-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .op-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .op-card .icon {
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  .op-card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  .op-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .op-card.ingest { border-top: 3px solid var(--accent); }
+  .op-card.query { border-top: 3px solid var(--accent-2); }
+  .op-card.lint { border-top: 3px solid var(--accent-3); }
+
+  /* Two column: index vs log */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) { .two-col, .ops-grid { grid-template-columns: 1fr; } }
+  .file-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .file-card .fname {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 8px;
+  }
+  .file-card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .file-card code {
+    display: block;
+    margin-top: 10px;
+    background: #0b0d12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #9ee6b8;
+    overflow-x: auto;
+  }
+
+  /* Use cases chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .chip b { color: var(--accent); }
+
+  /* Tips list */
+  ul.tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  ul.tips li {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: #d6dbe4;
+  }
+  ul.tips li b { color: var(--accent-3); }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 60px;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="kicker">Idea Pattern</span>
+    <h1>LLM Wiki</h1>
+    <p class="sub">Andrej Karpathy가 제안한, LLM으로 개인 지식 기반을 구축하는 패턴 —
+      <a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener">원문 gist</a>
+    </p>
+  </header>
+
+  <div class="quote">
+    "RAG는 질문마다 지식을 처음부터 다시 발견한다. 이 패턴은 다르다 — LLM이 <b>지속적으로 위키를 구축·유지</b>해서,
+    한 번 정리된 종합과 교차참조가 계속 쌓이도록 한다."
+  </div>
+
+  <section>
+    <h2><span class="badge">1</span> 핵심 아이디어</h2>
+    <p style="color:var(--muted); font-size:14.5px;">
+      대부분의 LLM×문서 경험은 RAG 방식이다: 파일을 업로드하면 질의 시점에 관련 조각을 검색해 답을 생성한다.
+      하지만 매 질문마다 지식을 처음부터 재발견할 뿐, 아무것도 누적되지 않는다.<br><br>
+      LLM Wiki는 원본 문서에서 바로 검색하는 대신, LLM이 당신과 원본 사이에 <b style="color:var(--text)">지속적이고 상호연결된 마크다운 위키</b>를
+      점진적으로 구축·유지하게 한다. 새 소스가 들어오면 단순히 색인하는 게 아니라, 읽고 핵심을 추출해 기존 위키에 통합한다 —
+      엔티티 페이지를 갱신하고, 주제 요약을 수정하고, 새 데이터가 기존 주장과 모순되는 지점을 표시한다.
+      지식은 한 번 컴파일되고 계속 <b style="color:var(--text)">최신 상태로 유지</b>될 뿐, 매 질의마다 다시 도출되지 않는다.
+    </p>
+  </section>
+
+  <section>
+    <h2><span class="badge">2</span> 3계층 아키텍처</h2>
+    <div class="layers">
+      <div class="layer raw">
+        <span class="tag">raw/</span>
+        <h3>Raw Sources — 원본 소스</h3>
+        <p>기사, 논문, 이미지, 데이터 파일 등 큐레이션된 원본 컬렉션. <b>불변(immutable)</b> — LLM은 읽기만 하고 절대 수정하지 않는다. Source of truth.</p>
+      </div>
+      <div class="arrow">↓ LLM이 읽고 추출 ↓</div>
+      <div class="layer wiki">
+        <span class="tag">wiki/</span>
+        <h3>The Wiki — 위키</h3>
+        <p>LLM이 생성하는 마크다운 파일 디렉토리. 요약, 엔티티 페이지, 개념 페이지, 비교, 개요, 종합. <b>LLM이 전적으로 소유</b>하며 페이지를 만들고 갱신하고 교차참조를 유지한다. 당신은 읽고, LLM은 쓴다.</p>
+      </div>
+      <div class="arrow">↑ 규칙을 참조 ↑</div>
+      <div class="layer schema">
+        <span class="tag">CLAUDE.md / AGENTS.md</span>
+        <h3>The Schema — 스키마</h3>
+        <p>위키 구조, 컨벤션, ingest/query/maintain 워크플로우를 정의하는 핵심 설정 문서. LLM을 일반 챗봇이 아닌 <b>체계적인 위키 관리자</b>로 만드는 요소. 사용자와 LLM이 함께 진화시킨다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="badge">3</span> 3가지 운영(Operations)</h2>
+    <div class="ops-grid">
+      <div class="op-card ingest">
+        <div class="icon">📥</div>
+        <h3>Ingest</h3>
+        <p>새 소스를 raw 컬렉션에 추가 → LLM이 읽고 핵심을 논의 → 위키에 요약 페이지 작성 → index 갱신 →
+        관련 엔티티/개념 페이지 갱신(한 소스가 10~15개 페이지를 건드릴 수 있음) → log에 기록.</p>
+      </div>
+      <div class="op-card query">
+        <div class="icon">🔎</div>
+        <h3>Query</h3>
+        <p>위키에 질문 → LLM이 관련 페이지 검색·종합해 인용과 함께 답변(표, 슬라이드, 차트 등 다양한 형태 가능) →
+        가치 있는 답은 새 페이지로 위키에 다시 저장되어 지식이 계속 누적된다.</p>
+      </div>
+      <div class="op-card lint">
+        <div class="icon">🩺</div>
+        <h3>Lint</h3>
+        <p>주기적으로 위키를 점검: 페이지 간 모순, 새 소스로 무효화된 오래된 주장, inbound 링크 없는 고아 페이지,
+        누락된 교차참조, 채워야 할 데이터 갭.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="badge">4</span> index.md vs log.md</h2>
+    <div class="two-col">
+      <div class="file-card">
+        <span class="fname">index.md — 콘텐츠 중심</span>
+        <p>위키 전체 카탈로그. 각 페이지마다 링크 + 한줄 요약 + (선택) 날짜/소스 수 메타데이터. 카테고리별로 정리(엔티티, 개념, 소스 등). Ingest할 때마다 갱신되며, 질의 시 LLM이 가장 먼저 참조한다.</p>
+      </div>
+      <div class="file-card">
+        <span class="fname">log.md — 시간순 기록</span>
+        <p>ingest/query/lint가 언제 있었는지 append-only로 기록. 일관된 접두사를 쓰면 유닉스 툴로 파싱 가능:</p>
+        <code>## [2026-04-02] ingest | Article Title
+$ grep "^## \[" log.md | tail -5</code>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="badge">5</span> 활용 사례</h2>
+    <div class="chips">
+      <span class="chip"><b>Personal</b> — 목표·건강·심리 추적</span>
+      <span class="chip"><b>Research</b> — 논문 종합, 진화하는 테제</span>
+      <span class="chip"><b>Reading</b> — 책의 인물·주제·플롯 위키 (팬 위키처럼)</span>
+      <span class="chip"><b>Business/Team</b> — Slack·회의록 기반 사내 위키</span>
+      <span class="chip"><b>기타</b> — 경쟁 분석, 실사(due diligence), 여행 계획, 강의 노트</span>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="badge">6</span> 팁 &amp; 도구</h2>
+    <ul class="tips">
+      <li><b>Obsidian Web Clipper</b> — 웹 기사를 마크다운으로 빠르게 변환해 raw에 저장</li>
+      <li><b>이미지 로컬 다운로드</b> — Obsidian에서 첨부 폴더를 고정 경로(예: raw/assets/)로 설정, 단축키로 다운로드 → LLM이 이미지를 직접 참조 가능</li>
+      <li><b>Obsidian Graph View</b> — 위키의 형태(허브, 고아 페이지)를 한눈에 파악하는 최고의 방법</li>
+      <li><b>Marp</b> — 위키 콘텐츠에서 바로 슬라이드 덱 생성</li>
+      <li><b>Dataview</b> — 페이지 frontmatter(태그, 날짜 등)로 동적 테이블/리스트 생성</li>
+      <li><b>qmd</b> — 위키가 커지면 필요한 로컬 검색 엔진 (하이브리드 BM25/벡터 + LLM 리랭킹, CLI/MCP 지원)</li>
+      <li>위키는 그냥 <b>git 저장소</b> — 버전 기록, 브랜치, 협업이 공짜로 따라온다</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="badge">✓</span> 왜 효과적인가</h2>
+    <div class="quote" style="border-left-color: var(--accent-3);">
+      지식 기반 유지의 힘든 부분은 읽기나 생각이 아니라 <b>북키핑</b>이다 — 교차참조 갱신, 요약 최신화, 모순 확인,
+      수십 페이지 간 일관성 유지. 사람은 유지 부담이 가치보다 빨리 커져서 위키를 포기하지만,
+      LLM은 지치지 않고 한 번에 15개 파일을 건드릴 수 있다. 유지 비용이 거의 0에 가까워지기 때문에 위키가 계속 관리된다.<br><br>
+      이 아이디어는 정신적으로 Vannevar Bush의 <b>Memex(1945)</b>와 닿아 있다 — 개인적이고 큐레이션된, 문서 간 연상 경로를 가진 지식 저장소.
+      Bush가 풀지 못한 것은 "누가 유지보수를 하는가"였고, 이제 LLM이 그 역할을 맡는다.
+    </div>
+  </section>
+
+  <footer>
+    원문: <a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f" target="_blank" rel="noopener">gist.github.com/karpathy/442a6bf555914893e9891c11519de94f</a> · 정리 페이지
+  </footer>
+
+</div>
+</body>
+</html>
